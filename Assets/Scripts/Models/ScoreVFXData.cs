@@ -41,7 +41,11 @@ public class ScoreVFXData : MonoBehaviour
             .Append(transform.DOLocalMoveX(targetLocalPosition.x, FlyDuration).SetEase(Ease.InQuad))
             .Join(transform.DOLocalMoveY(targetLocalPosition.y, FlyDuration).SetEase(Ease.OutQuad))
             .Join(transform.DOScale(0.45f, FlyDuration).SetEase(Ease.InQuad))
-            .SetLink(gameObject)
+            // The popup lives under HUD Canvas, a UI panel that is deactivated on game over
+            // and pause. Pause with it and carry on when it is shown again (e.g. after a
+            // rewarded-ad revive) so the popup still lands and returns itself to the pool.
+            // Destroying the object (scene reload) still kills the tween.
+            .SetLink(gameObject, LinkBehaviour.PauseOnDisablePlayOnEnable)
             .OnComplete(DisableObject);
     }
 
@@ -57,11 +61,9 @@ public class ScoreVFXData : MonoBehaviour
         label.text = "+" + points + " <size=70%><color=#" + hex + ">x" + scoreManager.streakCount + "</color></size>";
     }
 
-    private void OnDisable()
-    {
-        sequence?.Kill();
-        sequence = null;
-    }
+    // No OnDisable kill: killing the sequence when the HUD hid skipped OnComplete, so the
+    // popup never went back to the pool and reappeared frozen once the HUD was shown again.
+    // The link above pauses/resumes it instead, and Play() kills any old sequence on reuse.
 
     public void DisableObject()
     {
