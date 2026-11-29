@@ -45,6 +45,9 @@ Built by `Assets/Editor/FeelAssetBuilder.cs` (`Archer/FX/Build Feel Assets`):
   `SceneBackgroundBuilder` also sets the CloudField haze to a dusk lavender. Built into MainMenu and GameScene by
   `SceneBackgroundBuilder`, and used by the loading screen. The "Free 2D Cartoon Parallax
   Background" pack is no longer referenced.
+- `Assets/Art/UI/StudioLogo.png`: the Jolly Badger Games studio logo (a smiling cartoon badger
+  head with peach cheeks above a stacked charcoal-and-indigo "JOLLY BADGER GAMES" wordmark, on
+  transparency), shown first on the boot splash.
 - `Assets/Art/UI/AppIcon.png` - default app icon (Player Settings): a drawn bow in the bottom-left
   aiming at a bunch of five balloons in the top-right, on a light sky with faint clouds. Three
   separate upscaled Ludo images (bow and balloon cut-outs, sky) laid out by ffmpeg, with the bow

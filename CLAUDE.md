@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-Balloon Archer (repo/folder name: Archer 2D; `productName` "Balloon Archer", Android ID `com.stillpoint.balloonarcher`) is a Unity 2D mobile-style archery game: drag-to-draw a bow, fire arrows at balloon enemies that float toward an end point, score points, and manage a limited arrow supply that regenerates on hit streaks.
+Balloon Archer (repo/folder name: Archer 2D; `productName` "Balloon Archer", Android ID `com.jollybadgergames.balloonarcher`) is a Unity 2D mobile-style archery game: drag-to-draw a bow, fire arrows at balloon enemies that float toward an end point, score points, and manage a limited arrow supply that regenerates on hit streaks.
 
 - Engine: Unity **6000.5.6f1** (Unity 6). Open the project with this exact editor version via Unity Hub — mismatched versions will trigger a reimport and can churn `.meta`/serialized scene data.
 - There is no CLI build/test pipeline in this repo (no Makefile, package.json, or CI config). All building, playing, and testing happens inside the Unity Editor:
@@ -65,6 +65,7 @@ UI prefabs, the HUD and the art-side assets are built by editor scripts, not aut
 
 - `Archer/FX/Build Feel Assets` (`Editor/FeelAssetBuilder.cs`): TMP font assets, UI sprite kit, `PopBurst.prefab`, synthesized SFX. Run first.
 - `Archer/UI/1. Build UI Panel Prefabs`, `2. Wire GameScene UI`, `3. Wire MainMenu UI` (`Editor/UIPanelBuilder.cs`), `4. Build Gameplay HUD` (`Editor/HUDBuilder.cs`); shared look in `Editor/UIStyle.cs`. Scene instances follow the rebuilt prefabs, so `1` alone is enough for a panel layout change.
+- `Archer/Scenes/Build Splash Scene` (`Editor/SplashBuilder.cs`) recreates `Assets/Scenes/Splash.unity` (Jolly Badger Games studio logo, then the Balloon Archer logo over the twilight sky, driven by `SplashSequence`, which hands off to MainMenu through `SceneLoader`) and writes the build list as **Splash, MainMenu, GameScene**, so the splash boots first. Unity's own splash screen is turned off in Player Settings.
 - Buttons get their press motion, click sound and haptic from `UIButtonFeel`; panels must not play click sounds themselves. Panel entrance animation is `PanelIntro`, called from `OnStateEnter` — do not change `BaseUIPanel.Show/Hide`, whose `onComplete` callback `UIManager` blocks on.
 - Anything animated while paused or on Game Over must use unscaled time (`SetUpdate(true)`), because `GameManager.Pause()` sets `timeScale` to 0.
 

@@ -11,7 +11,7 @@ namespace Archer.Scripts.View.Panels
     /// <summary>
     /// Sound, Music and Vibration switches, persisted through GameSettings. The Music row hides
     /// itself while no track is assigned (BowSoundData.music), so the screen never offers a
-    /// switch that does nothing.
+    /// switch that does nothing. The Privacy Policy button opens the studio's policy page.
     /// </summary>
     public class SettingsPanel : BaseUIPanel
     {
@@ -29,6 +29,8 @@ namespace Archer.Scripts.View.Panels
         }
 
         [SerializeField] private Button backButton;
+        [SerializeField] private Button privacyButton;
+        [SerializeField] private string privacyPolicyUrl = "https://jollybadgergames.com/privacy.html";
         [SerializeField] private ToggleRow soundRow;
         [SerializeField] private ToggleRow musicRow;
         [SerializeField] private ToggleRow vibrationRow;
@@ -43,6 +45,12 @@ namespace Archer.Scripts.View.Panels
             {
                 backButton.onClick.RemoveAllListeners();
                 backButton.onClick.AddListener(OnBackClicked);
+            }
+
+            if (privacyButton != null)
+            {
+                privacyButton.onClick.RemoveAllListeners();
+                privacyButton.onClick.AddListener(OnPrivacyClicked);
             }
 
             Bind(soundRow, () => GameSettings.SfxOn = !GameSettings.SfxOn);
@@ -101,6 +109,11 @@ namespace Archer.Scripts.View.Panels
                 rt.localScale = Vector3.one;
                 rt.DOPunchScale(Vector3.one * 0.25f, 0.25f, 6, 0.8f).SetUpdate(true).SetLink(gameObject);
             }
+        }
+
+        private void OnPrivacyClicked()
+        {
+            if (!string.IsNullOrEmpty(privacyPolicyUrl)) Application.OpenURL(privacyPolicyUrl);
         }
 
         private void OnBackClicked()

@@ -6,7 +6,8 @@ namespace Archer.Scripts.Utility
     /// Adapts a world object to the screen's aspect ratio. The camera keeps a fixed height
     /// (orthographic size), so a wider phone simply sees more world to the sides; the scene was
     /// laid out for 16:9, and this moves or scales things so they still sit where they were
-    /// designed to relative to the visible area. At exactly 16:9 every mode is a no-op.
+    /// designed to relative to the visible area. At exactly 16:9 every mode is a no-op, except
+    /// that CoverBackground still grows the art slightly so camera shake never shows its edges.
     ///
     /// Runs once in Awake, before gameplay Start()s read positions (Bow, EnemySpawner).
     /// </summary>
@@ -21,13 +22,16 @@ namespace Archer.Scripts.Utility
             AnchorRight,
             /// <summary>Scale x about the view centre with the view width (spreads spawn lanes).</summary>
             Proportional,
-            /// <summary>Scale up uniformly until the child sprites cover the view; bottom stays put.</summary>
+            /// <summary>Scale up uniformly until the child sprites cover the view plus a bleed margin.</summary>
             CoverBackground
         }
 
         [SerializeField] private Mode mode = Mode.AnchorLeft;
         [Tooltip("The aspect ratio the scene was laid out for.")]
         [SerializeField] private Vector2 referenceAspect = new Vector2(16f, 9f);
+        [Tooltip("CoverBackground only: extra world units to cover past every edge of the view. " +
+                 "Keep it above the strongest camera shake (GameFeelController.bonusShake).")]
+        [SerializeField] private float coverBleed = 0.2f;
 
         private void Awake()
         {
@@ -76,16 +80,24 @@ namespace Archer.Scripts.Utility
             float height = bounds.size.y;
             if (halfBoundsWidth <= 0f || height <= 0f) return;
 
-            // Scale about the bottom-centre of the art: the ground stays where it was designed,
-            // and any extra height goes off the top of the sky.
-            Vector3 pivot = new Vector3(bounds.center.x, bounds.min.y, transform.position.z);
-            float k = 1f;
-            k = Mathf.Max(k, (bounds.center.x - (camPos.x - halfWidth)) / halfBoundsWidth);
-            k = Mathf.Max(k, ((camPos.x + halfWidth) - bounds.center.x) / halfBoundsWidth);
-            k = Mathf.Max(k, ((camPos.y + halfHeight) - bounds.min.y) / height);
-            if (k <= 1f) return;
+            // Cover the view plus `coverBleed` on every side, so camera shake never shows an edge.
+            float left = camPos.x - halfWidth - coverBleed;
+            float right = camPos.x + halfWidth + coverBleed;
+            float top = camPos.y + halfHeight + coverBleed;
+            // The ground stays where it was designed unless it has to drop to cover the bleed;
+            // any extra height goes off the top of the sky.
+            float bottom = Mathf.Min(bounds.min.y, camPos.y - halfHeight - coverBleed);
 
-            transform.position = pivot + (transform.position - pivot) * k;
+            float k = 1f;
+            k = Mathf.Max(k, (bounds.center.x - left) / halfBoundsWidth);
+            k = Mathf.Max(k, (right - bounds.center.x) / halfBoundsWidth);
+            k = Mathf.Max(k, (top - bottom) / height);
+            if (k <= 1f && Mathf.Approximately(bottom, bounds.min.y)) return;
+
+            // Scale about the bottom-centre of the art, then lower it onto the new bottom.
+            Vector3 pivot = new Vector3(bounds.center.x, bounds.min.y, transform.position.z);
+            transform.position = pivot + (transform.position - pivot) * k
+                                 + new Vector3(0f, bottom - bounds.min.y, 0f);
             Vector3 scale = transform.localScale;
             transform.localScale = new Vector3(scale.x * k, scale.y * k, scale.z);
         }
