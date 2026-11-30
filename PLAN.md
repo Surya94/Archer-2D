@@ -1,6 +1,6 @@
-# Archer 2D — Release-Readiness Plan
+# Balloon Archer — Release-Readiness Plan
 
-Tracks the phased plan to take Archer 2D from prototype to release-ready: working menus/HUD, AppLovin MAX ads, and Unity IAP purchases (remove-ads, arrow/currency packs, cosmetic skins), Android only.
+Tracks the phased plan to take Balloon Archer (repo: Archer 2D) from prototype to release-ready: working menus/HUD and a single opt-in rewarded ad, Android only. **No in-app purchases** (see the 2026-11-30 scope change below).
 
 Full stage-by-stage implementation plan lives here; day-to-day execution notes and Claude Code session context live outside the repo. This file is the durable, project-facing source of truth for scope and progress.
 
@@ -10,12 +10,14 @@ An investigation via Unity MCP (firing arrows, driving signals, reading scenes l
 
 ## Decisions locked in
 
-- **Ads:** AppLovin MAX. **IAP:** Remove Ads (non-consumable), Arrow/currency packs (consumable), cosmetic bow/arrow skins (non-consumable). **Platform:** Android only.
-- Arrow/currency packs grant **soft currency spendable only on cosmetics** — kept separate from the in-round, skill-based `arrowCount` (resets every game via `ScoreManager.ResetGame()`). No **paid** continue: currency can never be spent to extend a run.
+- **Scope change (2026-11-30): the game is not built to make money.** No IAP, no shop, no currency, no cosmetics, no "Remove Ads". `EconomyManager` and Stages 6-7 are dropped, and the Shop / No Ads placeholder buttons were removed from the main menu. Ads stay **very low frequency, so they never hurt engagement**: today that means only the opt-in rewarded revive below. No banners and no interstitials are planned.
+- **Ads:** AppLovin MAX. **Platform:** Android only.
+- ~~**IAP:** Remove Ads (non-consumable), Arrow/currency packs (consumable), cosmetic bow/arrow skins (non-consumable).~~ Dropped, see above.
+- No **paid** continue: nothing can be bought to extend a run.
 - **Amended (Stage 2):** a **rewarded-ad revive** is in scope — watching an ad on the Game Over screen grants +5 arrows and resumes the current run with score intact, **once per run**. Ads cost attention, not money, so this does not reopen the paid-continue decision above; the once-per-run cap keeps the high score a measure of skill rather than ad patience. Tracked by `GameManager.HasUsedRevive`, cleared on `Restart()`/`ReturnToMenu()`.
 - Lose condition is **arrow depletion only** (no lives/miss-limit system) for now — a miss-limit system is an explicit non-goal of this plan. Arrow depletion ends the run, subject to the single rewarded-ad revive above.
-- Android `applicationId`: **`com.stillpoint.archer2d`**.
-- Sequencing: fix core loop bugs before building panels to bind to them (Stage 1 → 2); finish `SoundManger` before Settings sliders can call it (Stage 3 → 4); build the save/economy layer before Shop UI or IAP has anywhere to persist results (Stage 4 before 6/7); ads before "Remove Ads" IAP has a switch to flip (Stage 5 before 6). Each stage is a separate, reviewable commit.
+- Android `applicationId`: **`com.jollybadgergames.balloonarcher`** (studio rebrand to Jolly Badger Games; was `com.stillpoint.archer2d`).
+- Sequencing: fix core loop bugs before building panels to bind to them (Stage 1 → 2); finish `SoundManger` before Settings can call it (Stage 3 → 4). Each stage is a separate, reviewable commit.
 
 ## Progress
 
@@ -24,12 +26,12 @@ An investigation via Unity MCP (firing arrows, driving signals, reading scenes l
 | 0 — Baseline hygiene & compile-blocking fixes | ✅ Done | See below |
 | 1 — Core gameplay loop fixes | ✅ Done | See below |
 | 2 — Activate the UI panel layer | ✅ Done | All panels built; Settings is functional and placed in both scenes (see polish pass) |
-| 3 — SoundManger completion | ✅ Done | Stubs implemented, pooled 2D playback, music player (no track yet) - see polish pass |
-| 4 — Settings persistence + Economy foundation | 🟨 Partial | Sound/Music/Vibration persist via `GameSettings`; `EconomyManager` (currency, cosmetics, ads-removed) still pending |
+| 3 — SoundManger completion | ✅ Done | Stubs implemented, pooled 2D playback, music player; track `Sound/Music/ForestAdventureLoop.wav` assigned in `BowSoundData` |
+| 4 — Settings persistence | ✅ Done | Sound/Music/Vibration persist via `GameSettings`. The economy half (`EconomyManager`) was dropped with IAP (2026-11-30) |
 | Polish — UI/UX + gratification pass | 🟨 Partial | Built and Editor-verified; device checks and a few items open (see below) |
-| 5 — AppLovin MAX ads integration | 🟨 Partial | MAX 8.6.6 imported, `APPLOVIN_MAX` on (Android); rewarded wired, simulated until ad unit id is set. Banner was added then **removed** (2026-09-28). Interstitial, consent flow, device test pending |
-| 6 — Unity IAP integration | ⬜ Pending | Needs Play Console app/products (human step) |
-| 7 — Shop / cosmetics UI | ⬜ Pending | `ShopPanel`, skin ScriptableObjects, equip logic |
+| 5 — AppLovin MAX ads integration | 🟨 Partial | MAX 8.6.6 imported, `APPLOVIN_MAX` on (Android); rewarded wired, simulated until ad unit id is set. Banner was added then **removed** (2026-09-28); interstitials dropped (2026-11-30). Ad unit id, consent flow, device test pending |
+| 6 — Unity IAP integration | ❌ Dropped | No IAP (2026-11-30) |
+| 7 — Shop / cosmetics UI | ❌ Dropped | No shop (2026-11-30); menu placeholders removed |
 | 8 — Release/store readiness polish | ⬜ Pending | Icons, manifest, keystore, Play Console checklist |
 | 9 — Regression pass & final QA | ⬜ Pending | Consolidate tests, full device smoke test |
 
@@ -83,7 +85,7 @@ Wiring up Restart/Home made runtime scene reloading reachable for the first time
 
 - The prototype `MainMenu` scene had two plain Play/Quit buttons wired through Inspector `onClick` bindings to `MainMenuController`, and no `UIManager`. The scene is now on the panel system: a `UI Canvas` (settings copied from the old canvas, `UI` sorting layer), `MainMenuPanel` + `SettingsPanel` prefab instances, and a `UIManager` with `initialState = MainMenu`. The old `Canvas` (and the controller on its `Main Menu` child) was removed.
 - `MainMenuPanel` (`Assets/Scripts/View/Panels/`) is a full-screen landing layout with no scrim, so the mountain background stays visible. Top to bottom: the ARCHER title, a BEST pill (`ScoreManager.BestScore`, refreshed on every `OnStateEnter`), PLAY, SETTINGS, disabled SHOP / NO ADS "(SOON)" placeholders, and QUIT. Play calls `GameManager.Resume()` before `LoadScene("GameScene")` so no paused `timeScale` leaks into a run.
-- **The Shop / Remove Ads placeholders are deliberately non-functional** until Stages 6-7. They sit behind `MainMenuPanel.showComingSoonButtons` (default on). Turn it off before any interim store release, because dead buttons in a shipped build draw bad reviews.
+- ~~**The Shop / Remove Ads placeholders are deliberately non-functional** until Stages 6-7.~~ Removed 2026-11-30 with the IAP scope (row, fields and `showComingSoonButtons` deleted from `MainMenuPanel` and `UIPanelBuilder`). The menu is now PLAY, SETTINGS, QUIT (QUIT hidden on mobile).
 - `SettingsPanel.prefab` is the first prefab for the existing shell script: a SETTINGS title, "Audio options coming soon" and BACK. Real controls wait on Stages 3-4.
 - Builder: `UIPanelBuilder` now also builds both prefabs (`Archer/UI/1`) and gained `Archer/UI/3. Wire MainMenu UI`. `CreateUiManager` takes the initial state per scene. The column is sized to about 854px, so it keeps ~60px margin on a 20:9 phone, where the 1980×1080 match-0.5 canvas is only ~980px tall.
 - **Verified live** via Unity MCP: menu renders at 16:9 with the correct BEST value. Settings → Back and Settings → Escape both return to MainMenu. SHOP / NO ADS are non-interactable. Play → GameScene (`Gameplay`, `timeScale 1`, enemies spawning). A forced game over with a new high score → Home → the menu shows the updated BEST, with `IsGameOver == false` and `timeScale 1`. `Editor.log` has zero errors or exceptions across the loop. Testing note: an unfocused Editor stops ticking the player loop (`runInBackground` is false), so MCP-driven tests need `EditorApplication.Step()` while paused.
@@ -123,7 +125,7 @@ Wiring up Restart/Home made runtime scene reloading reachable for the first time
 - ~~**Noticed, not fixed:** the HUD pause button (top-right) overlaps the "Score" label, which reads "Sco".~~ Gone with the polish-pass HUD rebuild: the score is now a top-centre pill clear of the pause button (confirmed by screenshot, 2026-11-30).
 
 ### Stage 5 (part 1) — MAX plugin + bottom-centre banner 🟨
-- **Superseded 2026-09-28: the banner was removed at the owner's request.** All banner code (`IBannerAdProvider`, `Simulated/MaxBannerAdProvider`, `BannerMetrics`, `AdsConfig.bannerAdUnitId`, the `AdsManager` banner API and `Bow`'s banner tap guard) was deleted; rewarded is unchanged. `SplashScreenLoader` now calls `AdsManager.Preload()` so the SDK and first rewarded load still start at boot. **Consequence for Stage 6:** "Remove Ads" has nothing to switch off until interstitials (or another non-rewarded format) exist — revisit that product before creating it in Play Console. The notes below are kept as history.
+- **Superseded 2026-09-28: the banner was removed at the owner's request.** All banner code (`IBannerAdProvider`, `Simulated/MaxBannerAdProvider`, `BannerMetrics`, `AdsConfig.bannerAdUnitId`, the `AdsManager` banner API and `Bow`'s banner tap guard) was deleted; rewarded is unchanged. `SplashScreenLoader` now calls `AdsManager.Preload()` so the SDK and first rewarded load still start at boot. **Consequence for Stage 6:** "Remove Ads" has nothing to switch off until interstitials (or another non-rewarded format) exist — revisit that product before creating it in Play Console. (Moot since 2026-11-30: Stage 6 is dropped.) The notes below are kept as history.
 - **Scope change:** a **bottom-centre banner, shown at all times including gameplay**, was added to Stage 5. The original scope listed rewarded + interstitial only. The owner accepted the accidental-tap risk of a gameplay banner, which ad networks treat as invalid traffic. Mitigations:
   - `Bow` ignores presses that start on the banner, plus 8dp padding (`AdsManager.IsPointOverBanner`).
   - The banner is a fixed 320×50dp (728×90dp on tablets). Adaptive/full-width banners are disabled.
@@ -152,12 +154,12 @@ Wiring up Restart/Home made runtime scene reloading reachable for the first time
   - SDK key in Integration Manager and the Android rewarded ad unit id in `AdsConfig` (human).
   - Mediation adapters.
   - MAX Terms & Privacy Policy (UMP) consent flow, which needs a hosted privacy-policy URL.
-  - Interstitial placement.
+  - ~~Interstitial placement.~~ Dropped 2026-11-30: rewarded revive only.
   - Device test in MAX test mode / Mediation Debugger.
 
 ### Polish — UI/UX + gratification pass 🟨
 
-Goal: take the working loop from "prototype" to shippable look and feel. Decisions: aim-trajectory preview stays off; music is a player + toggle with **no track** yet; no hit-stop/slow-mo (`Time.timeScale` stays owned by `GameManager`).
+Goal: take the working loop from "prototype" to shippable look and feel. Decisions: aim-trajectory preview stays off; music is a player + toggle (a track has since been assigned); no hit-stop/slow-mo (`Time.timeScale` stays owned by `GameManager`).
 
 - **Asset pipeline:** `Archer/FX/Build Feel Assets` (`Assets/Editor/FeelAssetBuilder.cs`) generates the TMP font assets, the UI sprite kit (`Assets/Art/UI/Kit`), `Assets/Prefabs/PopBurst.prefab` and the synthesized SFX (`Assets/Sound/Generated`). Run it **before** `Archer/UI/1..4`. Fonts are Lilita One (OFL) and Material Icons Round (Apache 2.0); see `Assets/Art/THIRD_PARTY.md`.
 - **SFX sources:** the owner added three Kenney CC0 packs under `Assets/Audio/` (UI Audio, RPG Audio, Impact Sounds). `Archer/FX/Assign Kenney Sounds` maps seven slots to them (UI click/back/toggle, arrow gained, bonus collected, streak lost, streak callout) and imports those clips mono + normalised; the mapping table is in `FeelAssetBuilder.cs` and listed in `Assets/Art/THIRD_PARTY.md`. **Five slots are still synthesized** because the packs have no match: balloon pop, big pop, lightning zap, game-over sting, new-best fanfare. The picks were made by file name and measured length/level, **not by ear** - they need an audition.
@@ -173,23 +175,19 @@ Goal: take the working loop from "prototype" to shippable look and feel. Decisio
   - Not checked: 20:9 and 4:3 layouts for the new HUD/panels; Game Over without a new best; `Bow Test` scene.
   - Dropped: balloon spawn scale-in (they spawn off-screen) and a non-lethal hit flash (every balloon dies in one hit).
   - ~~The "+1 arrow" popup only had its typeface changed; it is still the old Animator prefab and reads small.~~ Rebuilt (2026-11-30): `HUDBuilder` (`Archer/UI/4`) now generates `Adding Arrow VFX.prefab` as a TMP "+N" plus arrow icon, and `ArrowVFXData` tweens it from just below the arrow pill into it. It pauses with the HUD like the score popup, so the +5 from a revive still plays out. Verified in play mode: streak gain, 3 back-to-back gains (pool reuse) and the revive, with zero errors.
-  - No music track assigned.
+  - ~~No music track assigned.~~ `ForestAdventureLoop.wav` is assigned in `BowSoundData`.
 
 ## Remaining stages (summary)
 
-See the full per-stage breakdown (files touched, verification steps) in the working plan; short version:
+Stages 0-4 are done and 6-7 are dropped. What is left:
 
-- **Stage 2:** Build concrete `BaseUIPanel` subclasses (`MainMenuPanel`, `GameplayHUDPanel`, `PauseMenuPanel`, `GameOverPanel`, `SettingsPanel`), place `UIManager` in both scenes, first UI prefabs the project has ever had.
-- **Stage 3:** Implement `SoundManger`'s `PlaySFX`/`SetSFXEnabled`/`SetMusicVolume`/`SetSFXVolume`/`SetMusicEnabled`, fix the `PlayButtonClickSound` copy-paste bug.
-- **Stage 4:** New `EconomyManager` (music/SFX settings, currency, owned cosmetics, ads-removed flag), wire `SettingsPanel` for real.
-- **Stage 5:** AppLovin MAX SDK import, `AdsManager`, interstitial/rewarded placements, Android manifest, UMP consent flow.
-- **Stage 6:** Unity IAP (`com.unity.purchasing`), `IAPManager` with the full product catalog, restore-purchases flow.
-- **Stage 7:** `ShopPanel`, `BowSkinData`/`ArrowSkinData`, equip logic.
+- **Stage 5 (finish):** rewarded ad unit id and SDK key, mediation adapters, UMP consent flow (needs a hosted privacy policy), device test in MAX test mode. No banner, no interstitial.
+- **Polish (finish):** the device-only checks listed in the polish section.
 - **Stage 8:** App icons, manifest finalization, keystore, Play Console checklist (Data Safety, age rating, privacy policy, ads.txt, store listing).
 - **Stage 9:** Regression pass, final device build smoke test.
 
 ## Human-required steps (outside Claude Code)
 
-- AppLovin account, app registration, ad units, SDK key; Integration Manager run + per-network adapters (Stage 5).
-- Google Play Console app, keystore custody, in-app product creation, internal testing track, license testers (Stage 6).
+- AppLovin account, app registration, rewarded ad unit, SDK key; Integration Manager run + per-network adapters (Stage 5).
+- Google Play Console app, keystore custody, internal testing track (Stage 8). No in-app products.
 - Final app icon/brand art, privacy policy hosting, Data Safety declaration, age rating, ads.txt, store listing assets (Stage 8).

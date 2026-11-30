@@ -223,23 +223,14 @@ namespace Archer.Editor
             Button settings = UIStyle.CreateButton("SettingsButton", column, "SETTINGS", UIStyle.Gold,
                 out label, UIStyle.ButtonHeight, FeelAssetBuilder.Icon.Settings);
 
-            RectTransform soonRow = CreateButtonRow(column);
-            soonRow.name = "ComingSoonRow";
-            Button shop = UIStyle.CreateButton("ShopButton", soonRow, "SHOP (SOON)", UIStyle.Sky, out label);
-            label.fontSize = 36f;
-            Button removeAds = UIStyle.CreateButton("RemoveAdsButton", soonRow, "NO ADS (SOON)", UIStyle.Sky, out label);
-            label.fontSize = 36f;
-            // Disabled in the prefab too, not only at runtime, so the edit-mode preview is honest.
-            shop.interactable = false;
-            removeAds.interactable = false;
-
+            // No Shop / Remove Ads: the game ships without IAP by design (see PLAN.md).
             Button quit = UIStyle.CreateButton("QuitButton", column, "QUIT", UIStyle.Sky, out label,
                 UIStyle.ButtonHeight, FeelAssetBuilder.Icon.Exit, UIButtonFeel.ClickSound.Back);
 
             // No card on this screen: the rows pop in over the scenery. The title is animated by
             // MainMenuPanel itself, because it keeps moving afterwards.
             PanelIntro intro = AddIntro(root, null, bestPill, (RectTransform)play.transform,
-                (RectTransform)settings.transform, soonRow, (RectTransform)quit.transform);
+                (RectTransform)settings.transform, (RectTransform)quit.transform);
 
             SerializedObject so = new SerializedObject(panel);
             so.FindProperty("title").objectReferenceValue = title;
@@ -251,10 +242,6 @@ namespace Archer.Editor
             so.FindProperty("playButton").objectReferenceValue = play;
             so.FindProperty("settingsButton").objectReferenceValue = settings;
             so.FindProperty("quitButton").objectReferenceValue = quit;
-            so.FindProperty("showComingSoonButtons").boolValue = true;
-            so.FindProperty("comingSoonRow").objectReferenceValue = soonRow.gameObject;
-            so.FindProperty("shopButton").objectReferenceValue = shop;
-            so.FindProperty("removeAdsButton").objectReferenceValue = removeAds;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             SaveAndDiscard(go, MainMenuPrefabPath);

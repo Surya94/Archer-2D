@@ -23,14 +23,6 @@ namespace Archer.Scripts.View.Panels
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button quitButton;
 
-        [Header("Coming Soon")]
-        [Tooltip("Shop / Remove Ads have no backing systems until PLAN.md Stages 6-7. " +
-                 "Untick to hide them entirely, e.g. for an interim release build.")]
-        [SerializeField] private bool showComingSoonButtons = true;
-        [SerializeField] private GameObject comingSoonRow;
-        [SerializeField] private Button shopButton;
-        [SerializeField] private Button removeAdsButton;
-
         [Header("Motion")]
         [SerializeField] private RectTransform title;
         [SerializeField] private PanelIntro intro;
@@ -64,13 +56,6 @@ namespace Archer.Scripts.View.Panels
                 // desktop convention and store reviewers flag it on mobile.
                 quitButton.gameObject.SetActive(!Application.isMobilePlatform);
             }
-
-            // Placeholders only: nothing to open yet, so they stay visibly disabled.
-            if (shopButton != null) shopButton.interactable = false;
-            if (removeAdsButton != null) removeAdsButton.interactable = false;
-
-            if (comingSoonRow != null)
-                comingSoonRow.SetActive(showComingSoonButtons);
 
             // The menu is where a session starts, so it is the natural place to begin the music.
             if (SoundManger.Instance != null)
