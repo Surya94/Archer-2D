@@ -4,6 +4,9 @@ using UnityEngine;
 
 public class ArrowAddingVFXHandler : VFXHandler
 {
+    // The HUD arrow pill - the popup rises into it. Wired by Archer/UI/4 (HUDBuilder).
+    public RectTransform arrowTarget;
+
     public override void Init()
     {
         SignalManager.Instance.AddObserver<OnAddArrows>(OnAddArrows);
@@ -25,6 +28,18 @@ public class ArrowAddingVFXHandler : VFXHandler
             return;
 
         GameObject spawnedObject = GetUnusedObject();
-        spawnedObject.GetComponent<ArrowVFXData>().Init(this, signalData.arrowsToGive);
+        ArrowVFXData vfxData = spawnedObject.GetComponent<ArrowVFXData>();
+        vfxData.Init(this, signalData.arrowsToGive);
+
+        // The popup is a direct child of the canvas, so the pill centre converted into canvas
+        // space is where it lands. Without a target it plays in place.
+        Vector3 target = spawnedObject.transform.localPosition;
+        if (arrowTarget != null)
+            target = canvas.transform.InverseTransformPoint(arrowTarget.TransformPoint(arrowTarget.rect.center));
+        target.z = 0f;
+
+        // Drawn above the other popups, so a streak's +1 isn't hidden behind a score popup.
+        spawnedObject.transform.SetAsLastSibling();
+        vfxData.Play(target);
     }
 }

@@ -10,8 +10,8 @@ namespace Archer.Editor
 {
     /// <summary>
     /// Builds the in-game HUD under GameScene's "HUD Canvas" - score pill, arrow counter, combo
-    /// badge, streak callout, first-run hint - and regenerates the Score VFX
-    /// popup prefab, then wires everything into GamePlayHUD, ScoreAddingVFXHandler,
+    /// badge, streak callout, first-run hint - and regenerates the Score VFX and Adding Arrow
+    /// VFX popup prefabs, then wires everything into GamePlayHUD, the two VFX handlers,
     /// BonusEffectController and GameFeelController.
     ///
     /// Like UIPanelBuilder, re-running this rebuilds from scratch, so Inspector tweaks to these
@@ -22,6 +22,7 @@ namespace Archer.Editor
     {
         private const string GameScenePath = "Assets/Scenes/GameScene.unity";
         private const string ScoreVfxPrefabPath = "Assets/Prefabs/Score VFX.prefab";
+        private const string ArrowVfxPrefabPath = "Assets/Prefabs/Adding Arrow VFX.prefab";
         // The original pack arrow: only used to recognise the legacy HUD's arrow Image.
         private const string ArrowSpritePath = "Assets/Art/Elf Archer/arrow.png";
         // The arrow the player shoots (Arrow.prefab), drawn level and pointing right.
@@ -85,6 +86,7 @@ namespace Archer.Editor
 
             if (!WireHud(scorePill, scoreText, bestText, arrowPill, arrowIcon, arrowText)) return;
             if (!WireScoreVfx(vfxPrefab, scorePill)) return;
+            if (!WireArrowVfx(BuildArrowVfxPrefab(arrowIconSprite), arrowPill)) return;
             WireBonusEffects(arrowPill);
             WireGameFeel(callout, calloutText, comboBadge, comboText, flash);
 
@@ -432,6 +434,47 @@ namespace Archer.Editor
             return prefab;
         }
 
+        // ------------------------------------------------------------------ Arrow VFX prefab
+
+        /// <summary>
+        /// The "+N arrows" popup. Regenerated for the same reason as the score popup: the old
+        /// prefab was a legacy-Text Animator clip parked where the pre-rebuild arrow counter sat.
+        /// Saved over the old path so its GUID (and the scene reference) stays the same.
+        /// </summary>
+        private static GameObject BuildArrowVfxPrefab(Sprite arrowSprite)
+        {
+            RectTransform root = UIStyle.CreateRect("Adding Arrow VFX", null);
+            root.sizeDelta = new Vector2(280f, 110f);
+            root.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
+
+            TextMeshProUGUI label = UIStyle.CreateText("Label", root, "+1", 80f, UIStyle.Green,
+                TextAlignmentOptions.Right);
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            RectTransform labelRt = UIStyle.Stretch((RectTransform)label.transform);
+            labelRt.offsetMax = new Vector2(-130f, 0f);
+            UIStyle.UseOutline(label);
+
+            RectTransform iconRt = UIStyle.CreateRect("ArrowIcon", root);
+            Image icon = iconRt.gameObject.AddComponent<Image>();
+            icon.sprite = arrowSprite;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            iconRt.anchorMin = new Vector2(1f, 0.5f);
+            iconRt.anchorMax = new Vector2(1f, 0.5f);
+            iconRt.pivot = new Vector2(1f, 0.5f);
+            iconRt.anchoredPosition = new Vector2(-4f, 0f);
+            iconRt.sizeDelta = new Vector2(120f, 42f);
+            // Same nocked tilt as the HUD pill's icon, so the two read as one thing.
+            iconRt.localRotation = Quaternion.Euler(0f, 0f, 15f);
+
+            ArrowVFXData data = root.gameObject.AddComponent<ArrowVFXData>();
+            data.label = label;
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root.gameObject, ArrowVfxPrefabPath);
+            Object.DestroyImmediate(root.gameObject);
+            return prefab;
+        }
+
         // ------------------------------------------------------------------ Wiring
 
         private static bool WireHud(RectTransform scorePill, TextMeshProUGUI scoreText,
@@ -472,6 +515,23 @@ namespace Archer.Editor
             SerializedObject so = new SerializedObject(handler);
             so.FindProperty("vfxObj").objectReferenceValue = vfxPrefab;
             so.FindProperty("scoreTarget").objectReferenceValue = scorePill;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return true;
+        }
+
+        private static bool WireArrowVfx(GameObject vfxPrefab, RectTransform arrowPill)
+        {
+            ArrowAddingVFXHandler handler =
+                Object.FindAnyObjectByType<ArrowAddingVFXHandler>(FindObjectsInactive.Include);
+            if (handler == null)
+            {
+                Debug.LogError("[HUDBuilder] No ArrowAddingVFXHandler in GameScene - aborting before save.");
+                return false;
+            }
+
+            SerializedObject so = new SerializedObject(handler);
+            so.FindProperty("vfxObj").objectReferenceValue = vfxPrefab;
+            so.FindProperty("arrowTarget").objectReferenceValue = arrowPill;
             so.ApplyModifiedPropertiesWithoutUndo();
             return true;
         }

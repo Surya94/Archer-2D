@@ -76,7 +76,8 @@ Wiring up Restart/Home made runtime scene reloading reachable for the first time
 - **`VFXHandler.OnDestory` → `OnDestroy`.** The misspelled callback meant `Dinit()` never ran, so `ScoreAddingVFXHandler`/`ArrowAddingVFXHandler` never unsubscribed from the persistent `SignalManager` — every reload added another dead subscriber, and `Bow.SpawnArrow()` dispatches `OnAddArrows(-1)` on its first line, so each arrow fired invoked them all. (Deliberate deviation from CLAUDE.md's "match the typo" guidance: this is a dead Unity message, not a public signal type rename.) Their `Dinit()` then needed `SignalManager.Instance?.` guards, since it genuinely runs now.
 - Also: null-guarded `Bow`'s pooled-spawn result (dereferenced 5×, and `SpawnObject` has a documented `return null`); `transform.DOKill()` on `Enemy` despawn/destroy plus guards in `DestroyEnemy`/`GotToTarget` (tweens were writing to destroyed transforms); `SignalManager.Instance?.` in `GamePlayHUD.OnDestroy`; defensive guards in `EnemySpawner.SpawnEnemy`.
 - **Verified live:** 3 restart cycles + Home→menu→Play + rewarded-ad revive + exit play mode → **zero exceptions of any kind** in `Editor.log`. Observer counts stay flat across reloads (`OnAddArrows: 2`, `OnBalloonBurst: 2`), exactly one `EnemySpawner` and it lives in `GameScene` not `DontDestroyOnLoad`, `spawners=0` while sitting in the menu, and enemies still spawn after restarts (they had silently stopped in run 2+).
-- **Known pre-existing, still open:** pooled objects get no per-spawn state reset (nothing overrides `OnObjectSpawn`, so a recycled `Enemy` returns with `curHealth == 0` from `Start()` running once); small balloon prefabs serialize removed `poolableType` fields with `Poolable` unset; `UIManager.Awake` hides `Singleton.Awake` instead of overriding it.
+- **Known pre-existing, still open:** `UIManager.Awake` hides `Singleton.Awake` instead of overriding it.
+- **Resolved since (checked 2026-11-30):** pooled balloons now reset per spawn (`Enemy.OnObjectSpawn` restores health, burst, freeze and collider state). The small balloon prefabs in `Prefabs/Balloons/` still carry the stale `poolableType` field with `Poolable` unset, but nothing references them; the game spawns the `Prefabs/Balloons/BigBallons/` set, which has `Poolable` assigned. They are left in place; delete them if they are not wanted.
 
 ### Stage 2 (part 3) — Main Menu + Settings shell ✅
 
@@ -119,7 +120,7 @@ Wiring up Restart/Home made runtime scene reloading reachable for the first time
   - Home → MainMenu clean.
   - Zero errors or exceptions in `Editor.log`.
 - **Unreproduced glitch:** once during testing, after Play from the menu, a game over left `UIManager.isTransitioning` stuck. The HUD fade coroutine advanced one frame and stopped, and the UI stayed on Gameplay while paused. 4 targeted repro attempts (direct start, menu → Play, Restart, with and without screenshots) all transitioned correctly. It may be an artifact of the MCP frame-stepping harness, but that is unconfirmed. If it ever shows up in real play, suspect `UIManager.ExecuteTransition`'s `WaitUntil` on a panel coroutine that stopped.
-- **Noticed, not fixed:** the HUD pause button (top-right) overlaps the "Score" label, which reads "Sco".
+- ~~**Noticed, not fixed:** the HUD pause button (top-right) overlaps the "Score" label, which reads "Sco".~~ Gone with the polish-pass HUD rebuild: the score is now a top-centre pill clear of the pause button (confirmed by screenshot, 2026-11-30).
 
 ### Stage 5 (part 1) — MAX plugin + bottom-centre banner 🟨
 - **Superseded 2026-09-28: the banner was removed at the owner's request.** All banner code (`IBannerAdProvider`, `Simulated/MaxBannerAdProvider`, `BannerMetrics`, `AdsConfig.bannerAdUnitId`, the `AdsManager` banner API and `Bow`'s banner tap guard) was deleted; rewarded is unchanged. `SplashScreenLoader` now calls `AdsManager.Preload()` so the SDK and first rewarded load still start at boot. **Consequence for Stage 6:** "Remove Ads" has nothing to switch off until interstitials (or another non-rewarded format) exist — revisit that product before creating it in Play Console. The notes below are kept as history.
@@ -171,7 +172,7 @@ Goal: take the working loop from "prototype" to shippable look and feel. Decisio
   - Device-only: haptics, real touch drag and the press-over-UI guard, safe area on a notched phone, 60 fps, audio mix on phone speakers.
   - Not checked: 20:9 and 4:3 layouts for the new HUD/panels; Game Over without a new best; `Bow Test` scene.
   - Dropped: balloon spawn scale-in (they spawn off-screen) and a non-lethal hit flash (every balloon dies in one hit).
-  - The "+1 arrow" popup only had its typeface changed; it is still the old Animator prefab and reads small.
+  - ~~The "+1 arrow" popup only had its typeface changed; it is still the old Animator prefab and reads small.~~ Rebuilt (2026-11-30): `HUDBuilder` (`Archer/UI/4`) now generates `Adding Arrow VFX.prefab` as a TMP "+N" plus arrow icon, and `ArrowVFXData` tweens it from just below the arrow pill into it. It pauses with the HUD like the score popup, so the +5 from a revive still plays out. Verified in play mode: streak gain, 3 back-to-back gains (pool reuse) and the revive, with zero errors.
   - No music track assigned.
 
 ## Remaining stages (summary)
