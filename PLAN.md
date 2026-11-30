@@ -177,6 +177,14 @@ Goal: take the working loop from "prototype" to shippable look and feel. Decisio
   - ~~The "+1 arrow" popup only had its typeface changed; it is still the old Animator prefab and reads small.~~ Rebuilt (2026-11-30): `HUDBuilder` (`Archer/UI/4`) now generates `Adding Arrow VFX.prefab` as a TMP "+N" plus arrow icon, and `ArrowVFXData` tweens it from just below the arrow pill into it. It pauses with the HUD like the score popup, so the +5 from a revive still plays out. Verified in play mode: streak gain, 3 back-to-back gains (pool reuse) and the revive, with zero errors.
   - ~~No music track assigned.~~ `ForestAdventureLoop.wav` is assigned in `BowSoundData`.
 
+### Difficulty ramp (2026-11-30) ✅
+
+Difficulty used to be flat (a balloon every 2 s, 10 s rise, all run long), so runs were limited only by accuracy against the 10-arrow quiver. Now `EnemySpawner` ramps by **active play time** over **90 s**, on an eased-in curve: spawn interval 2.0 s → 0.9 s, rise time 10 s → 6 s, with bonus balloons rising 1.3× slower than normal ones. Pause, game over and Time Freeze hold the ramp; a rewarded revive keeps it; Restart/Home resets it. No two-hit balloons (deliberately left out). All values are Inspector fields on `EnemySpawner`, with defaults in code, so tuning needs no builder run.
+
+- Values along the curve: 30 s → interval 1.88 s / rise 9.6 s; 60 s → 1.51 s / 8.2 s; 90 s+ → 0.9 s / 6 s.
+- **Verified in play mode:** curve values as above; after jumping to full difficulty, new balloons rise in 6.0 s while those already in flight keep 10 s; the ramp held at 20.00 s through a 4.6 s pause; zero console errors.
+- **Not yet play-tested by hand** for feel: whether 90 s is too steep is for a real device session to judge.
+
 ## Remaining stages (summary)
 
 Stages 0-4 are done and 6-7 are dropped. What is left:

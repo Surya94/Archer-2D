@@ -255,7 +255,17 @@ public class Enemy : PoolableObject
         return bounds.SqrDistance(p) <= radius * radius;
     }
 
+    /// <summary>Rise to target over this prefab's own movementSpeed (seconds).</summary>
     public void GotToTarget(Transform target)
+    {
+        GotToTarget(target, movementSpeed);
+    }
+
+    /// <summary>
+    /// Rise to target over riseSeconds. EnemySpawner passes a duration from its difficulty
+    /// ramp, so balloons speed up as a run goes on.
+    /// </summary>
+    public void GotToTarget(Transform target, float riseSeconds)
     {
         if (target == null)
         {
@@ -265,7 +275,7 @@ public class Enemy : PoolableObject
 
         Vector3 tragetPos = new Vector3(transform.position.x, target.position.y,transform.position.z);
         // Linear: the project's default ease (OutQuad) made balloons crawl near the top.
-        transform.DOMove(tragetPos, movementSpeed).SetEase(Ease.Linear).OnComplete(()=> { DestroyEnemy(); Debug.Log("Ballon reached Destination"); });
+        transform.DOMove(tragetPos, Mathf.Max(0.5f, riseSeconds)).SetEase(Ease.Linear).OnComplete(()=> { DestroyEnemy(); Debug.Log("Ballon reached Destination"); });
     }
 
     // A DOMove started here outlives both the pooled despawn and the scene unload: the tween
