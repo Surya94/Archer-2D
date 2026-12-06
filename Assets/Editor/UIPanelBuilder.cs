@@ -350,14 +350,19 @@ namespace Archer.Editor
             TextMeshProUGUI ignored;
             Button privacy = UIStyle.CreateButton("PrivacyButton", card, "PRIVACY POLICY", UIStyle.CardEdge,
                 out ignored, 96f, FeelAssetBuilder.Icon.Lock);
+            // Shown at runtime only where consent law requires a way to change ad choices.
+            Button privacyChoices = UIStyle.CreateButton("PrivacyChoicesButton", card, "AD PRIVACY CHOICES",
+                UIStyle.CardEdge, out ignored, 96f, FeelAssetBuilder.Icon.Check);
             Button back = UIStyle.CreateButton("BackButton", card, "BACK", UIStyle.Sky, out ignored,
                 UIStyle.ButtonHeight, FeelAssetBuilder.Icon.Back, UIButtonFeel.ClickSound.Back);
 
             PanelIntro intro = AddIntro(root, card, sound, music, vibration,
-                (RectTransform)privacy.transform, (RectTransform)back.transform);
+                (RectTransform)privacy.transform, (RectTransform)privacyChoices.transform,
+                (RectTransform)back.transform);
 
             so.FindProperty("backButton").objectReferenceValue = back;
             so.FindProperty("privacyButton").objectReferenceValue = privacy;
+            so.FindProperty("privacyChoicesButton").objectReferenceValue = privacyChoices;
             so.FindProperty("intro").objectReferenceValue = intro;
             so.FindProperty("onColour").colorValue = UIStyle.Green;
             so.FindProperty("offColour").colorValue = UIStyle.Disabled;

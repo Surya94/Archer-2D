@@ -5,13 +5,16 @@ using DG.Tweening;
 using Archer.Scripts.View.Abstract;
 using Archer.Scripts.View.Manager;
 using Archer.Scripts.Utility;
+using Archer.Scripts.Manager.Ads;
 
 namespace Archer.Scripts.View.Panels
 {
     /// <summary>
     /// Sound, Music and Vibration switches, persisted through GameSettings. The Music row hides
     /// itself while no track is assigned (BowSoundData.music), so the screen never offers a
-    /// switch that does nothing. The Privacy Policy button opens the studio's policy page.
+    /// switch that does nothing. The Privacy Policy button opens the studio's policy page; the
+    /// Ad Privacy Choices button reopens Google's consent form and only shows where the law
+    /// requires it (EEA, UK, Switzerland).
     /// </summary>
     public class SettingsPanel : BaseUIPanel
     {
@@ -31,6 +34,7 @@ namespace Archer.Scripts.View.Panels
         [SerializeField] private Button backButton;
         [SerializeField] private Button privacyButton;
         [SerializeField] private string privacyPolicyUrl = "https://jollybadgergames.com/privacy.html";
+        [SerializeField] private Button privacyChoicesButton;
         [SerializeField] private ToggleRow soundRow;
         [SerializeField] private ToggleRow musicRow;
         [SerializeField] private ToggleRow vibrationRow;
@@ -53,6 +57,12 @@ namespace Archer.Scripts.View.Panels
                 privacyButton.onClick.AddListener(OnPrivacyClicked);
             }
 
+            if (privacyChoicesButton != null)
+            {
+                privacyChoicesButton.onClick.RemoveAllListeners();
+                privacyChoicesButton.onClick.AddListener(OnPrivacyChoicesClicked);
+            }
+
             Bind(soundRow, () => GameSettings.SfxOn = !GameSettings.SfxOn);
             Bind(musicRow, () => GameSettings.MusicOn = !GameSettings.MusicOn);
             Bind(vibrationRow, () =>
@@ -70,6 +80,9 @@ namespace Archer.Scripts.View.Panels
                 SoundManger audioManager = SoundManger.Instance;
                 musicRow.root.SetActive(audioManager != null && audioManager.HasMusic);
             }
+
+            if (privacyChoicesButton != null)
+                privacyChoicesButton.gameObject.SetActive(AdsManager.Instance.PrivacyOptionsRequired);
 
             Refresh(false);
             if (intro != null) intro.Play();
@@ -114,6 +127,11 @@ namespace Archer.Scripts.View.Panels
         private void OnPrivacyClicked()
         {
             if (!string.IsNullOrEmpty(privacyPolicyUrl)) Application.OpenURL(privacyPolicyUrl);
+        }
+
+        private void OnPrivacyChoicesClicked()
+        {
+            AdsManager.Instance.ShowPrivacyOptions();
         }
 
         private void OnBackClicked()

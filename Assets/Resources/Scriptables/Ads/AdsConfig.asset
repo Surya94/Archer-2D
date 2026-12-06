@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b9004eed897aa08469579187e4000ae1, type: 3}
   m_Name: AdsConfig
   m_EditorClassIdentifier: Assembly-CSharp::Archer.Scripts.Manager.Ads.AdsConfig
-  sdkKey: 
-  rewardedAdUnitId: 
+  rewardedAdUnitId: ca-app-pub-4600348798157272/4809326042
+  testDeviceIds: []
+  forceEeaConsentInDevBuilds: 0

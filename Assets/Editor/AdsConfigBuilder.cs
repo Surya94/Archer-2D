@@ -7,9 +7,9 @@ namespace Archer.Editor
 {
     /// <summary>
     /// Creates the AdsConfig asset in the exact Resources path AdsManager loads from.
-    /// The ids are left blank on purpose: while the rewarded ad unit id is empty, AdsManager
-    /// uses the simulated provider, so the revive flow is testable before any AppLovin setup
-    /// exists - and no real ad ids end up committed to the repository.
+    /// The ids start blank: while the rewarded ad unit id is empty, Editor and development
+    /// builds use Google's test ad unit, so the revive flow is testable before the AdMob unit
+    /// exists, and release builds hide the revive offer.
     /// </summary>
     public static class AdsConfigBuilder
     {
@@ -38,7 +38,7 @@ namespace Archer.Editor
             AssetDatabase.Refresh();
 
             Selection.activeObject = config;
-            Debug.Log("[AdsConfigBuilder] Created " + Path + " (ids blank - simulated ads active).");
+            Debug.Log("[AdsConfigBuilder] Created " + Path + " (ids blank - Google test ads in dev builds).");
         }
     }
 }
