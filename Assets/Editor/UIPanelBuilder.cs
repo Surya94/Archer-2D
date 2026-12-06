@@ -511,30 +511,7 @@ namespace Archer.Editor
 
             CreateTitle(column);
 
-            RectTransform track = UIStyle.CreateRect("ProgressTrack", column);
-            Image trackImage = track.gameObject.AddComponent<Image>();
-            trackImage.sprite = UIStyle.RoundedSprite;
-            trackImage.type = Image.Type.Sliced;
-            trackImage.color = UIStyle.Card;
-            trackImage.raycastTarget = false;
-            Shadow trackShadow = track.gameObject.AddComponent<Shadow>();
-            trackShadow.effectColor = UIStyle.CardShadow;
-            trackShadow.effectDistance = new Vector2(0f, -6f);
-            track.gameObject.AddComponent<LayoutElement>().preferredHeight = 48f;
-
-            // Width is driven by anchorMax.x (0..1) from LoadingScreenView.SetProgress, inset
-            // so the green sits inside the cream track at every screen width.
-            RectTransform fill = UIStyle.CreateRect("Fill", track);
-            fill.anchorMin = new Vector2(0f, 0f);
-            fill.anchorMax = new Vector2(0f, 1f);
-            fill.pivot = new Vector2(0f, 0.5f);
-            fill.offsetMin = new Vector2(7f, 7f);
-            fill.offsetMax = new Vector2(-7f, -7f);
-            Image fillImage = fill.gameObject.AddComponent<Image>();
-            fillImage.sprite = UIStyle.RoundedSprite;
-            fillImage.type = Image.Type.Sliced;
-            fillImage.color = UIStyle.Green;
-            fillImage.raycastTarget = false;
+            RectTransform fill = CreateProgressBar(column);
 
             TextMeshProUGUI status = UIStyle.CreateText("Status", column, "LOADING...", 48f, UIStyle.OnDark);
             UIStyle.UseShadow(status);
@@ -550,6 +527,58 @@ namespace Archer.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
 
             SaveAndDiscard(go, LoadingScreenPrefabPath);
+        }
+
+        /// <summary>
+        /// A capsule progress bar: cream rim, darker well, green fill with a gloss band. Returns
+        /// the fill rect, whose anchorMax.x (0..1) is the progress.
+        ///
+        /// The fill lives in an area that stops one fill-height short of the well's right end
+        /// and overhangs it by the same amount. That keeps the fill at least as wide as it is
+        /// tall, so its ends stay round at 0% instead of being squashed.
+        /// </summary>
+        private static RectTransform CreateProgressBar(Transform parent)
+        {
+            const float trackHeight = 56f;
+            const float rim = 6f;
+            const float wellPadding = 4f;
+            const float wellHeight = trackHeight - rim * 2f;
+            const float fillHeight = wellHeight - wellPadding * 2f;
+
+            RectTransform track = UIStyle.CreateRect("ProgressTrack", parent);
+            UIStyle.AddCapsule(track, UIStyle.Card, trackHeight);
+            Shadow trackShadow = track.gameObject.AddComponent<Shadow>();
+            trackShadow.effectColor = UIStyle.CardShadow;
+            trackShadow.effectDistance = new Vector2(0f, -6f);
+            track.gameObject.AddComponent<LayoutElement>().preferredHeight = trackHeight;
+
+            RectTransform well = UIStyle.Stretch(UIStyle.CreateRect("Well", track));
+            well.offsetMin = new Vector2(rim, rim);
+            well.offsetMax = new Vector2(-rim, -rim);
+            UIStyle.AddCapsule(well, UIStyle.CardEdge, wellHeight);
+
+            RectTransform area = UIStyle.Stretch(UIStyle.CreateRect("FillArea", well));
+            area.offsetMin = new Vector2(wellPadding, wellPadding);
+            area.offsetMax = new Vector2(-wellPadding - fillHeight, -wellPadding);
+
+            RectTransform fill = UIStyle.CreateRect("Fill", area);
+            fill.anchorMin = new Vector2(0f, 0f);
+            fill.anchorMax = new Vector2(0f, 1f);
+            fill.pivot = new Vector2(0f, 0.5f);
+            fill.offsetMin = Vector2.zero;
+            fill.offsetMax = new Vector2(fillHeight, 0f);
+            UIStyle.AddCapsule(fill, UIStyle.Green, fillHeight);
+
+            const float glossHeight = 10f;
+            RectTransform gloss = UIStyle.CreateRect("Gloss", fill);
+            gloss.anchorMin = new Vector2(0f, 1f);
+            gloss.anchorMax = new Vector2(1f, 1f);
+            gloss.pivot = new Vector2(0.5f, 1f);
+            gloss.offsetMin = new Vector2(fillHeight * 0.5f - glossHeight * 0.5f, -5f - glossHeight);
+            gloss.offsetMax = new Vector2(-(fillHeight * 0.5f - glossHeight * 0.5f), -5f);
+            UIStyle.AddCapsule(gloss, new Color(1f, 1f, 1f, 0.3f), glossHeight);
+
+            return fill;
         }
 
         // ------------------------------------------------------------- Building blocks

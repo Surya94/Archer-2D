@@ -358,6 +358,30 @@ namespace Archer.Editor
             return image;
         }
 
+        /// <summary>
+        /// Put a fully rounded (capsule) fill on a rect of a known height. The 9-slice border is
+        /// scaled so the corner radius is exactly half the height. Without that, Unity squeezes
+        /// an oversized border on the short axis only, which turns the round ends into ellipses.
+        /// The rect must never be narrower than <paramref name="height"/>.
+        /// </summary>
+        public static Image AddCapsule(RectTransform target, Color fill, float height)
+        {
+            Sprite sprite = PillSprite;
+            Image image = target.gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.type = Image.Type.Sliced;
+            image.color = fill;
+            image.raycastTarget = false;
+            if (sprite != null && height > 0f)
+            {
+                // border.w is the top border in sprite pixels; at multiplier 1 it is that many
+                // canvas units tall (sprite and canvas both use 100 pixels per unit).
+                float border = sprite.border.w * 100f / sprite.pixelsPerUnit;
+                if (border > 0f) image.pixelsPerUnitMultiplier = border / (height * 0.5f);
+            }
+            return image;
+        }
+
         public static Color Lighten(Color c, float amount) =>
             Color.Lerp(c, Color.white, amount);
 
