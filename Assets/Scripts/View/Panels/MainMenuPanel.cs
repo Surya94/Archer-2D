@@ -22,6 +22,9 @@ namespace Archer.Scripts.View.Panels
         [SerializeField] private Button playButton;
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button quitButton;
+        [Tooltip("Bottom-corner buttons; both lead to the store page through AppLinks.")]
+        [SerializeField] private Button rateButton;
+        [SerializeField] private Button shareButton;
 
         [Header("Motion")]
         [SerializeField] private RectTransform title;
@@ -55,6 +58,18 @@ namespace Archer.Scripts.View.Panels
                 // Phones leave an app with the system back/home gesture; an on-screen QUIT is a
                 // desktop convention and store reviewers flag it on mobile.
                 quitButton.gameObject.SetActive(!Application.isMobilePlatform);
+            }
+
+            if (rateButton != null)
+            {
+                rateButton.onClick.RemoveAllListeners();
+                rateButton.onClick.AddListener(AppLinks.OpenStorePage);
+            }
+
+            if (shareButton != null)
+            {
+                shareButton.onClick.RemoveAllListeners();
+                shareButton.onClick.AddListener(AppLinks.Share);
             }
 
             // The menu is where a session starts, so it is the natural place to begin the music.
@@ -150,9 +165,16 @@ namespace Archer.Scripts.View.Panels
             UIManager.Instance.ChangeState(UIState.Settings, UITransitionType.Fade);
         }
 
+        // Back on the menu asks before leaving: it is one accidental swipe away on a phone.
+        public override bool HandleBack()
+        {
+            OnQuitClicked();
+            return true;
+        }
+
         private void OnQuitClicked()
         {
-            Application.Quit();
+            UIManager.Instance.ChangeState(UIState.ExitConfirm, UITransitionType.Fade);
         }
     }
 }

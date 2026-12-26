@@ -65,12 +65,13 @@ namespace Archer.Editor
             public const string Close = "";
             public const string Check = "";
             public const string Exit = "";
+            public const string Share = "\uE80D";
 
             public static readonly string[] All =
             {
                 Pause, Play, Home, Restart, Settings, Back, SoundOn, SoundOff, MusicOn, MusicOff,
                 Vibration, Trophy, Gift, Video, Star, Touch, Bolt, Fire, Cart, Block, Lock, Close,
-                Check, Exit,
+                Check, Exit, Share,
             };
         }
 
@@ -160,7 +161,11 @@ namespace Archer.Editor
             int pointSize, int padding, int atlasSize)
         {
             TMP_FontAsset existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
-            if (existing != null) return existing;
+            if (existing != null)
+            {
+                AddMissingCharacters(existing, unicodes);
+                return existing;
+            }
 
             Font source = AssetDatabase.LoadAssetAtPath<Font>(sourcePath);
             if (source == null)
@@ -199,6 +204,33 @@ namespace Archer.Editor
             EditorUtility.SetDirty(asset);
             AssetDatabase.SaveAssets();
             return asset;
+        }
+
+        /// <summary>
+        /// Tops up an already-built font asset when the character list has grown (a new icon),
+        /// keeping the asset and its GUID so every prefab that references it still does. The
+        /// atlas only accepts new glyphs in Dynamic mode, so it is switched over for the add.
+        /// </summary>
+        private static void AddMissingCharacters(TMP_FontAsset asset, uint[] unicodes)
+        {
+            var wanted = new List<uint>();
+            foreach (uint unicode in unicodes)
+            {
+                if (!asset.characterLookupTable.ContainsKey(unicode)) wanted.Add(unicode);
+            }
+            if (wanted.Count == 0) return;
+
+            asset.atlasPopulationMode = AtlasPopulationMode.Dynamic;
+            asset.TryAddCharacters(wanted.ToArray(), out uint[] missing);
+            asset.atlasPopulationMode = AtlasPopulationMode.Static;
+            EditorUtility.SetDirty(asset);
+
+            int failed = missing != null ? missing.Length : 0;
+            if (failed > 0)
+                Debug.LogWarning("[FeelAssetBuilder] " + asset.name + ": " + failed + " of " +
+                                 wanted.Count + " new characters could not be added.");
+            else
+                Debug.Log("[FeelAssetBuilder] " + asset.name + ": added " + wanted.Count + " new characters.");
         }
 
         private static void BuildMaterialPreset(TMP_FontAsset font, string path, Action<Material> configure)

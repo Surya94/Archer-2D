@@ -29,6 +29,13 @@ namespace Archer.Scripts.View.Panels
             GameManager.Instance.Resume();
         }
 
+        // Back during a run pauses it, the same as the pause button.
+        public override bool HandleBack()
+        {
+            OnPauseClicked();
+            return true;
+        }
+
         private void OnPauseClicked()
         {
             // Click sound and haptic come from UIButtonFeel on the button.

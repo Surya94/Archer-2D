@@ -8,6 +8,7 @@ using TMPro;
 using Archer.Scripts.View;
 using Archer.Scripts.View.Panels;
 using Archer.Scripts.View.Manager;
+using Archer.Scripts.Utility;
 
 namespace Archer.Editor
 {
@@ -26,6 +27,7 @@ namespace Archer.Editor
         private const string PausePrefabPath = PrefabDir + "/PauseMenuPanel.prefab";
         private const string MainMenuPrefabPath = PrefabDir + "/MainMenuPanel.prefab";
         private const string SettingsPrefabPath = PrefabDir + "/SettingsPanel.prefab";
+        private const string ExitConfirmPrefabPath = PrefabDir + "/ExitConfirmPanel.prefab";
         private const string GameScenePath = "Assets/Scenes/GameScene.unity";
         private const string MainMenuScenePath = "Assets/Scenes/MainMenu.unity";
         // Under Resources: SceneLoader is created lazily at runtime and has no scene to hold a
@@ -41,9 +43,12 @@ namespace Archer.Editor
         private const int StatePauseMenu = 3;
         private const int StateGameOver = 4;
         private const int StateSettings = 5;
+        private const int StateExitConfirm = 7;
 
         private const float MenuColumnWidth = 700f;
         private const float HeaderHeight = 128f;
+        private static readonly Vector2 CornerButtonSize = new Vector2(320f, 108f);
+        private const float CornerInset = 40f;
 
         private const int TransitionFade = 1;
 
@@ -63,11 +68,13 @@ namespace Archer.Editor
             BuildPausePrefab();
             BuildMainMenuPrefab();
             BuildSettingsPrefab();
+            BuildExitConfirmPrefab();
             BuildLoadingScreenPrefab();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[UIPanelBuilder] Built " + GameOverPrefabPath + ", " + PausePrefabPath +
-                      ", " + MainMenuPrefabPath + ", " + SettingsPrefabPath + " and " + LoadingScreenPrefabPath);
+                      ", " + MainMenuPrefabPath + ", " + SettingsPrefabPath + ", " + ExitConfirmPrefabPath +
+                      " and " + LoadingScreenPrefabPath);
         }
 
         private static void EnsureDirectory()
@@ -227,10 +234,20 @@ namespace Archer.Editor
             Button quit = UIStyle.CreateButton("QuitButton", column, "QUIT", UIStyle.Sky, out label,
                 UIStyle.ButtonHeight, FeelAssetBuilder.Icon.Exit, UIButtonFeel.ClickSound.Back);
 
+            // Rate Us and Share sit in the bottom corners, out of the way of the main column.
+            // Inside a safe-area rect so a camera cutout or rounded corner cannot cover them.
+            RectTransform safeArea = UIStyle.Stretch(UIStyle.CreateRect("SafeArea", root));
+            safeArea.gameObject.AddComponent<SafeAreaFitter>();
+            Button rate = CreateCornerButton("RateButton", safeArea, "RATE US", UIStyle.Gold,
+                FeelAssetBuilder.Icon.Star, 0f);
+            Button share = CreateCornerButton("ShareButton", safeArea, "SHARE", UIStyle.Sky,
+                FeelAssetBuilder.Icon.Share, 1f);
+
             // No card on this screen: the rows pop in over the scenery. The title is animated by
             // MainMenuPanel itself, because it keeps moving afterwards.
             PanelIntro intro = AddIntro(root, null, bestPill, (RectTransform)play.transform,
-                (RectTransform)settings.transform, (RectTransform)quit.transform);
+                (RectTransform)settings.transform, (RectTransform)quit.transform,
+                (RectTransform)rate.transform, (RectTransform)share.transform);
 
             SerializedObject so = new SerializedObject(panel);
             so.FindProperty("title").objectReferenceValue = title;
@@ -242,9 +259,35 @@ namespace Archer.Editor
             so.FindProperty("playButton").objectReferenceValue = play;
             so.FindProperty("settingsButton").objectReferenceValue = settings;
             so.FindProperty("quitButton").objectReferenceValue = quit;
+            so.FindProperty("rateButton").objectReferenceValue = rate;
+            so.FindProperty("shareButton").objectReferenceValue = share;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             SaveAndDiscard(go, MainMenuPrefabPath);
+        }
+
+        /// <summary>
+        /// A button pinned to a bottom corner of the menu. side is 0 for left, 1 for right;
+        /// anchor and pivot share it, so the inset from the edge is the same at every aspect.
+        /// </summary>
+        private static Button CreateCornerButton(string name, RectTransform parent, string label,
+            Color fill, string icon, float side)
+        {
+            TextMeshProUGUI text;
+            Button button = UIStyle.CreateButton(name, parent, label, fill, out text,
+                CornerButtonSize.y, icon);
+            text.fontSize = 42f;
+
+            RectTransform rt = (RectTransform)button.transform;
+            rt.anchorMin = new Vector2(side, 0f);
+            rt.anchorMax = new Vector2(side, 0f);
+            rt.pivot = new Vector2(side, 0f);
+            rt.anchoredPosition = new Vector2(side > 0.5f ? -CornerInset : CornerInset, CornerInset);
+            rt.sizeDelta = CornerButtonSize;
+
+            // The LayoutElement the factory adds is meaningless outside a layout group.
+            Object.DestroyImmediate(button.GetComponent<LayoutElement>());
+            return button;
         }
 
         private static TextMeshProUGUI CreateBestPill(RectTransform parent, out RectTransform pill)
@@ -431,6 +474,41 @@ namespace Archer.Editor
             row.FindPropertyRelative("onGlyph").stringValue = onGlyph;
             row.FindPropertyRelative("offGlyph").stringValue = offGlyph;
             return rt;
+        }
+
+        // ---------------------------------------------------------------- Exit confirm
+
+        /// <summary>The "quit game?" card behind the Back button on the main menu.</summary>
+        private static void BuildExitConfirmPrefab()
+        {
+            RectTransform root = CreatePanelRoot("ExitConfirmPanel");
+            ExitConfirmPanel panel = root.gameObject.AddComponent<ExitConfirmPanel>();
+
+            RectTransform card = CreateCard(root, "QUIT GAME?", UIStyle.TitleRed);
+
+            TextMeshProUGUI message = UIStyle.CreateText("Message", card,
+                "Are you sure you want to exit?", 50f, UIStyle.LabelBrown);
+            message.gameObject.AddComponent<LayoutElement>().preferredHeight = 110f;
+
+            // STAY is the big green one on the right, where the thumb lands: leaving should be
+            // the deliberate choice.
+            TextMeshProUGUI ignored;
+            RectTransform buttonRow = CreateButtonRow(card);
+            Button exit = UIStyle.CreateButton("ExitButton", buttonRow, "EXIT", UIStyle.Sky,
+                out ignored, UIStyle.ButtonHeight, FeelAssetBuilder.Icon.Exit, UIButtonFeel.ClickSound.Back);
+            Button stay = UIStyle.CreateButton("StayButton", buttonRow, "STAY", UIStyle.Green,
+                out ignored, UIStyle.ButtonHeight, FeelAssetBuilder.Icon.Play);
+
+            PanelIntro intro = AddIntro(root, card, (RectTransform)message.transform, buttonRow);
+
+            SerializedObject so = new SerializedObject(panel);
+            ApplyBasePanelFields(so, root, StateExitConfirm);
+            so.FindProperty("stayButton").objectReferenceValue = stay;
+            so.FindProperty("exitButton").objectReferenceValue = exit;
+            so.FindProperty("intro").objectReferenceValue = intro;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            SaveAndDiscard(root.gameObject, ExitConfirmPrefabPath);
         }
 
         // ------------------------------------------------------------- Loading screen
@@ -792,6 +870,7 @@ namespace Archer.Editor
 
             InstantiatePanel(MainMenuPrefabPath, uiRoot);
             InstantiatePanel(SettingsPrefabPath, uiRoot);
+            InstantiatePanel(ExitConfirmPrefabPath, uiRoot);
             CreateUiManager(StateMainMenu);
 
             EditorSceneManager.MarkSceneDirty(scene);

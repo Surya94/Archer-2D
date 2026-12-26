@@ -268,6 +268,18 @@ namespace Archer.Scripts.View.Panels
             StartAdPulse();
         }
 
+        /// <summary>
+        /// Back on Game Over leaves for the menu, like HOME. There is no previous state to
+        /// return to: the run has ended. Ignored while the buttons are (an ad is up, or the
+        /// card is still landing), so a stray press cannot throw the score screen away.
+        /// </summary>
+        public override bool HandleBack()
+        {
+            bool buttonsLive = buttonGroup == null || buttonGroup.interactable;
+            if (!isShowingAd && buttonsLive) OnHomeClicked();
+            return true;
+        }
+
         // Click sound and haptic come from UIButtonFeel on each button.
         private void OnRestartClicked() => GameManager.Instance.Restart();
         private void OnHomeClicked() => GameManager.Instance.ReturnToMenu();

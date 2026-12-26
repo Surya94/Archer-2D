@@ -12,7 +12,9 @@ namespace Archer.Scripts.View.Interface
         PauseMenu,
         GameOver,
         Settings,
-        Loading
+        Loading,
+        // Serialized by index on every panel prefab: only ever append to this list.
+        ExitConfirm
     }
 
     public enum UITransitionType
@@ -35,5 +37,12 @@ namespace Archer.Scripts.View.Interface
         void OnStateEnter();
         void OnStateExit();
         void OnStateUpdate();
+
+        /// <summary>
+        /// The Android Back button (Escape in the Editor) was pressed while this panel is the
+        /// current one. Return true when the panel dealt with it; false lets UIManager fall
+        /// back to its default, which is to return to the previous state.
+        /// </summary>
+        bool HandleBack();
     }
 }

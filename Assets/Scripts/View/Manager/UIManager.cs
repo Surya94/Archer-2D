@@ -1,6 +1,7 @@
 using Archer.Scripts.View.Abstract;
 using Archer.Scripts.View.Events;
 using Archer.Scripts.View.Interface;
+using Archer.Scripts.Utility;
 using System.Collections.Generic;
 using System;
 using UnityEngine;
@@ -275,30 +276,20 @@ namespace Archer.Scripts.View.Manager
             stateHistory.Clear();
         }
 
+        /// <summary>
+        /// What Back means depends on the screen, so the current panel decides (see
+        /// IUIPanel.HandleBack); the default for a panel with no opinion is one step back.
+        /// </summary>
         private void HandleBackButton()
         {
-            switch (currentState)
-            {
-                case UIState.MainMenu:
-                    // Quit application or show quit confirmation
-                    Application.Quit();
-                    break;
+            // A press during a fade or a scene load would act on a screen that is on its way
+            // out - e.g. pausing a run that is already being unloaded.
+            if (isTransitioning || transitionQueue.Count > 0) return;
+            if (SceneLoader.Instance.IsLoading) return;
+            if (currentPanel == null) return;
 
-                case UIState.Gameplay:
-                    // Pause the game
-                    ChangeState(UIState.PauseMenu);
-                    break;
-
-                case UIState.PauseMenu:
-                case UIState.Settings:
-                case UIState.GameOver:
-                    // Go back to previous state
-                    if (CanGoBack)
-                        GoBack();
-                    else
-                        ChangeState(UIState.MainMenu);
-                    break;
-            }
+            if (!currentPanel.HandleBack())
+                GoBack();
         }
 
         public bool IsInState(UIState state)

@@ -72,6 +72,12 @@ namespace Archer.Scripts.View.Abstract
             // Called every frame while this panel is active
         }
 
+        public virtual bool HandleBack()
+        {
+            // Not handled: UIManager returns to the previous state.
+            return false;
+        }
+
         public virtual void Show(UITransitionType transition = UITransitionType.Instant, Action onComplete = null)
         {
             // Already in the requested state: nothing to animate, but the callback MUST still
