@@ -64,7 +64,23 @@ namespace Archer.Scripts.Manager.Ads
         /// </summary>
         public void ShowRewarded(Action onRewarded, Action onFailedOrDismissed = null)
         {
-            Provider.Show(onRewarded, onFailedOrDismissed);
+            // Android does not reliably pause the game under the ad's own activity, so the
+            // music would otherwise play over the ad. Silenced rather than paused, so a click
+            // sound cut off here does not finish playing when the ad closes.
+            float volumeBeforeAd = AudioListener.volume;
+            AudioListener.volume = 0f;
+
+            Provider.Show(
+                () =>
+                {
+                    AudioListener.volume = volumeBeforeAd;
+                    onRewarded?.Invoke();
+                },
+                () =>
+                {
+                    AudioListener.volume = volumeBeforeAd;
+                    onFailedOrDismissed?.Invoke();
+                });
         }
 
         /// <summary>Open Google's consent form so the player can change their choice.</summary>
