@@ -36,8 +36,11 @@ namespace Archer.Scripts.View.Panels
         [SerializeField] private UIConfetti confetti;
         [SerializeField] private float countUpDuration = 0.8f;
 
+        private const float AdReadyCheckInterval = 0.5f;
+
         private ScoreManager scoreManager;
         private bool isShowingAd;
+        private float nextAdReadyCheck;
         private Sequence sequence;
         private Tween adPulse;
 
@@ -95,6 +98,21 @@ namespace Archer.Scripts.View.Panels
         public override void OnStateExit()
         {
             StopAnimations();
+        }
+
+        /// <summary>
+        /// An ad often finishes loading while this screen is already up; without this the
+        /// button would stay greyed out until the next Game Over. Polled a few times a second
+        /// rather than every frame, because the readiness check crosses into the Android SDK.
+        /// </summary>
+        public override void OnStateUpdate()
+        {
+            if (watchAdButton == null || isShowingAd || Time.unscaledTime < nextAdReadyCheck) return;
+            nextAdReadyCheck = Time.unscaledTime + AdReadyCheckInterval;
+
+            bool wasOffered = watchAdButton.interactable;
+            RefreshAdButton();
+            if (watchAdButton.interactable != wasOffered) StartAdPulse();
         }
 
         // ------------------------------------------------------------------ Entrance
